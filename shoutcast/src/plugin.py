@@ -36,7 +36,6 @@ import string
 import os
 import re
 import skin
-import six
 from treq import collect, content, get, request
 from Components.config import config, ConfigSubsection, ConfigSelection, ConfigDirectory, ConfigYesNo, Config, ConfigInteger, ConfigSubList, ConfigText, ConfigNumber, configfile
 from Components.ConfigList import ConfigListScreen
@@ -909,7 +908,7 @@ class SHOUTcastWidget(Screen):
 		if r:
 			url = r[nr]
 			# FIXME loop
-			_url = six.ensure_binary(url)
+			_url = url.encode("utf-8")
 			if not _VALID_URI.match(_url):
 				nr += 1
 				url = r[nr]
