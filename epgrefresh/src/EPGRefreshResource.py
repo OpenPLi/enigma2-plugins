@@ -9,13 +9,7 @@ from .OrderedSet import OrderedSet
 from ServiceReference import ServiceReference
 from Tools.XMLTools import stringToXML
 
-from six.moves.urllib.parse import unquote
-import six
-
-try:
-	iteritems = lambda d: six.iteritems(d)
-except ImportError as ie:
-	iteritems = lambda d: d.items()
+from urllib.parse import unquote
 
 API_VERSION = "1.2"
 
@@ -34,11 +28,11 @@ class EPGRefreshStartRefreshResource(resource.Resource):
 		req.setHeader('Content-type', 'application/xhtml+xml')
 		req.setHeader('charset', 'UTF-8')
 
-		return six.ensure_binary("""<?xml version=\"1.0\" encoding=\"UTF-8\" ?>
+		return ("""<?xml version=\"1.0\" encoding=\"UTF-8\" ?>
 <e2simplexmlresult>
  <e2state>%s</e2state>
  <e2statetext>%s</e2statetext>
-</e2simplexmlresult>""" % ('true' if state else 'false', output))
+</e2simplexmlresult>""" % ('true' if state else 'false', output)).encode("utf-8")
 
 
 class EPGRefreshAddRemoveServiceResource(resource.Resource):
@@ -69,7 +63,7 @@ class EPGRefreshAddRemoveServiceResource(resource.Resource):
 				output = 'invalid value for "duration": ' + str(duration)
 			else:
 				for _sref in req.args.get(b'sref'):
-					sref = six.ensure_str(_sref)
+					sref = _sref.decode("utf-8")
 					sref = unquote(sref)
 					ref = eServiceReference(sref)
 					if not ref.valid():
@@ -130,11 +124,11 @@ class EPGRefreshAddRemoveServiceResource(resource.Resource):
 		req.setHeader('Content-type', 'application/xhtml+xml')
 		req.setHeader('charset', 'UTF-8')
 
-		return six.ensure_binary("""<?xml version=\"1.0\" encoding=\"UTF-8\" ?>
+		return ("""<?xml version=\"1.0\" encoding=\"UTF-8\" ?>
 <e2simplexmlresult>
  <e2state>%s</e2state>
  <e2statetext>%s</e2statetext>
-</e2simplexmlresult> """ % ('True' if state else 'False', output))
+</e2simplexmlresult> """ % ('True' if state else 'False', output)).encode("utf-8")
 
 
 class EPGRefreshListServicesResource(resource.Resource):
@@ -143,7 +137,7 @@ class EPGRefreshListServicesResource(resource.Resource):
 		req.setResponseCode(http.OK)
 		req.setHeader('Content-type', 'application/xhtml+xml')
 		req.setHeader('charset', 'UTF-8')
-		return six.ensure_binary(''.join(epgrefresh.buildConfiguration(webif=True)))
+		return ''.join(epgrefresh.buildConfiguration(webif=True)).encode("utf-8")
 
 
 class EPGRefreshPreviewServicesResource(resource.Resource):
@@ -156,7 +150,7 @@ class EPGRefreshPreviewServicesResource(resource.Resource):
 			services = OrderedSet()
 			bouquets = OrderedSet()
 			for _sref in req.args.get(b'sref'):
-				sref = six.ensure_str(_sref)
+				sref = _sref.decode("utf-8")
 				sref = unquote(sref)
 				ref = eServiceReference(sref)
 				if not ref.valid():
@@ -196,15 +190,15 @@ class EPGRefreshPreviewServicesResource(resource.Resource):
 				' </e2service>\n',
 			))
 		returnlist.append('\n</e2servicelist>')
-		return six.ensure_binary(''.join(returnlist))
+		return ''.join(returnlist).encode("utf-8")
 
 
 class EPGRefreshChangeSettingsResource(resource.Resource):
 	def render(self, req):
 		statetext = "config changed."
-		for _key, _value in iteritems(req.args):
-			value = six.ensure_str(_value[0])
-			key = six.ensure_str(_key)
+		for _key, _value in req.args.items():
+			value = _value[0].decode("utf-8")
+			key = _key.decode("utf-8")
 			if key == "enabled":
 				config.plugins.epgrefresh.enabled.value = True if value == "true" else False
 			elif key == "enablemessage":
@@ -252,11 +246,11 @@ class EPGRefreshChangeSettingsResource(resource.Resource):
 		req.setHeader('Content-type', 'application/xhtml+xml')
 		req.setHeader('charset', 'UTF-8')
 
-		return six.ensure_binary("""<?xml version=\"1.0\" encoding=\"UTF-8\" ?>
+		return ("""<?xml version=\"1.0\" encoding=\"UTF-8\" ?>
 <e2simplexmlresult>
  <e2state>true</e2state>
  <e2statetext>%s</e2statetext>
-</e2simplexmlresult>""" % (statetext,))
+</e2simplexmlresult>""" % (statetext,)).encode("utf-8")
 
 
 class EPGRefreshSettingsResource(resource.Resource):
@@ -286,7 +280,7 @@ class EPGRefreshSettingsResource(resource.Resource):
 		except ImportError as ie:
 			print("[EPGRefresh] AutoTimer plugin is missing!")
 
-		return six.ensure_binary("""<?xml version=\"1.0\" encoding=\"UTF-8\" ?>
+		return ("""<?xml version=\"1.0\" encoding=\"UTF-8\" ?>
 <e2settings>
  <e2setting>
   <e2settingname>config.plugins.epgrefresh.enabled</e2settingname>
@@ -369,4 +363,4 @@ class EPGRefreshSettingsResource(resource.Resource):
 				canDoBackgroundRefresh,
 				hasAutoTimer,
 				API_VERSION,
-			))
+			)).encode("utf-8")
