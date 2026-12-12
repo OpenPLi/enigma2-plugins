@@ -67,7 +67,7 @@ config.plugins.shoutcast.cover_height = ConfigNumber(default=300)
 
 devid = "fa1jo93O_raeF0v9"
 
-_VALID_URI = re.compile("\A[\x21-\x7e]+\Z")
+_VALID_URI = re.compile(r"\A[\x21-\x7e]+\Z")
 
 
 class SHOUTcastGenre:
