@@ -67,7 +67,7 @@ config.plugins.shoutcast.cover_height = ConfigNumber(default=300)
 
 devid = "fa1jo93O_raeF0v9"
 
-_VALID_URI = re.compile(br"\A[\x21-\x7e]+\Z")
+_VALID_URI = re.compile("\A[\x21-\x7e]+\Z")
 
 
 class SHOUTcastGenre:
@@ -908,8 +908,7 @@ class SHOUTcastWidget(Screen):
 		if r:
 			url = r[nr]
 			# FIXME loop
-			_url = url.encode("utf-8")
-			if not _VALID_URI.match(_url):
+			if not _VALID_URI.match(url):
 				nr += 1
 				url = r[nr]
 			# FIXME nr max
