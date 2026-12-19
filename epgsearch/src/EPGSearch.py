@@ -1,5 +1,5 @@
 from enigma import eEPGCache, eServiceReference, eServiceCenter, RT_HALIGN_LEFT, RT_HALIGN_RIGHT, \
-		RT_VALIGN_CENTER, eListboxPythonMultiContent, gFont, ePicLoad
+		RT_VALIGN_CENTER, eListboxPythonMultiContent, gFont, ePicLoad, eTimer
 from Tools.Directories import resolveFilename, SCOPE_CURRENT_SKIN, fileExists
 from Tools.LoadPixmap import LoadPixmap
 from Tools.Alternatives import GetWithAlternative
@@ -539,6 +539,10 @@ class EPGSearch(EPGSelection):
 		self.searchargs = args
 		self.currSearch = ""
 
+		self.searchTimer = eTimer()
+		self.searchTimer.callback.append(self.delayedSearchEPG)
+		self.onClose.append(self.searchTimer.stop)
+
 		# XXX: we lose sort begin/end here
 		self["key_yellow"] = Button(_("New Search"))
 		self["key_blue"] = Button(_("History"))
@@ -971,9 +975,18 @@ class EPGSearch(EPGSelection):
 		if item:
 			self.searchEPG(item)
 
-	def searchEPG(self, searchString=None, searchSave=True):
+	def delayedSearchEPG(self):
+		self.searchEPG(self.pendingSearch[0], self.pendingSearch[1], delay=False)
+
+	def searchEPG(self, searchString=None, searchSave=True, delay=True):
 		global BouquetChannelListList, IptvBouquetChannelListList
 		if searchString:
+			self.searchTimer.stop()
+			if delay and config.plugins.epgsearch.include_iptv.value:
+				self.setTitle("%s:  %s - %s" % (_("EPG Search"), searchString, _("Searching...")))
+				self.pendingSearch = (searchString, searchSave)
+				self.searchTimer.start(100, True)
+				return
 			self.do_filter = None
 			self.eventid = None
 			if self.currSearch != "":
@@ -981,7 +994,6 @@ class EPGSearch(EPGSelection):
 				l.list = []
 				l.l.setList(l.list)
 			self.currSearch = searchString
-			self.setTitle("%s:  %s" % (_("EPG Search"), searchString))
 			if searchSave:
 				# Maintain history
 				history = config.plugins.epgsearch.history.value
@@ -1055,6 +1067,7 @@ class EPGSearch(EPGSelection):
 				l.instance.moveSelectionTo(idx - 1)
 			else:
 				l.instance.moveSelectionTo(1)
+			self.setTitle("%s:  %s" % (_("EPG Search"), searchString))
 
 	def sortEPGList(self, epglist):
 		global BouquetChannelListList, IptvBouquetChannelListList
