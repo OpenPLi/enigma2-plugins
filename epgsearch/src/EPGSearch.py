@@ -1005,27 +1005,29 @@ class EPGSearch(EPGSelection):
 				casesensitive = config.plugins.epgsearch.search_case.value == "sensitive"
 				if not casesensitive:
 					_searchString = _searchString.lower()
-				allevents = []
-				for sref in IptvBouquetChannelListList[:]:
-					lookup = ["RIBDTSE", (sref, 0, -1, -1)]
+				lookup_args = "RIBDTSE" if searchType == "partialdes" else "RIBDT"
+				for sref in IptvBouquetChannelListList:
+					lookup = [lookup_args, (sref, 0, -1, -1)]
 					try:
-						event = epgcache.lookupEvent(lookup) or []
+						events = epgcache.lookupEvent(lookup) or []
 					except Exception as e:
 						print("[EPGSearch] wrong event", e)
-					else:
-						allevents += event
-				# Filter events
-				for serviceref, eit, begin, duration, name, shortdesc, extdesc in allevents:
-					if searchType == "exact" and _searchString == (name if casesensitive else name.lower()) or \
-						searchType == "partial" and _searchString in (name if casesensitive else name.lower()) or \
-						searchType == "start" and (name if casesensitive else name.lower()).startswith(_searchString) or \
-						searchType == "end" and (name if casesensitive else name.lower()).endswith(_searchString) or \
-						searchType == "partialdes" and (_searchString in (shortdesc if casesensitive else shortdesc.lower()) or _searchString in (extdesc if casesensitive else extdesc.lower())):
-						epgmatches.append((serviceref, eit, begin, duration, name))
-						if len(epgmatches) > 1000:
-							del epgmatches[1000:]
-							break
-				del allevents
+						continue
+					for event in events:
+						name = event[4] or ""
+						if not casesensitive:
+							name = name.lower()
+						if searchType == "exact" and _searchString == name or \
+							searchType == "partial" and _searchString in name or \
+							searchType == "start" and name.startswith(_searchString) or \
+							searchType == "end" and name.endswith(_searchString) or \
+							searchType == "partialdes" and any(_searchString in (desc if casesensitive else desc.lower()) for desc in event[5:] if desc):
+							epgmatches.append(event[:5])
+							if len(epgmatches) >= 1000:
+								break
+					del events
+					if len(epgmatches) >= 1000:
+						break
 			ret = epgcache.search(("RIBDT", 1000, GetTypeMap(), searchString, GetCaseMap())) or []
 			if epgmatches:
 				ret = ret + epgmatches
