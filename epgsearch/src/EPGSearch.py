@@ -1075,27 +1075,19 @@ class EPGSearch(EPGSelection):
 			BouquetChannelListList, IptvBouquetChannelListList = self.getBouquetChannelList()
 		result = []
 		if BouquetChannelListList != None and epglist:
-			if config.plugins.epgsearch.favorit_name.value:
-				for e in epglist:
-					if ":http" in e[0]:
+			services = {}
+			for x in BouquetChannelListList:
+				y = ':'.join(GetWithAlternative(x).split(':')[:11])
+				services.setdefault(y, x)
+			favorit_name = config.plugins.epgsearch.favorit_name.value
+			for e in epglist:
+				if ":http" in e[0]:
+					result.append(e)
+				elif e[0] in services:
+					if favorit_name:
+						result.append((services[e[0]], e[1], e[2], e[3], e[4]))
+					else:
 						result.append(e)
-						continue
-					for x in BouquetChannelListList:
-						y = ':'.join(GetWithAlternative(x).split(':')[:11])
-						if y == e[0]:
-							new_e = (x, e[1], e[2], e[3], e[4])
-							result.append(new_e)
-							break
-			else:
-				for e in epglist:
-					if ":http" in e[0]:
-						result.append(e)
-						continue
-					for x in BouquetChannelListList:
-						y = ':'.join(GetWithAlternative(x).split(':')[:11])
-						if y == e[0]:
-							result.append(e)
-							break
 		return result
 
 	def getBouquetChannelList(self):
